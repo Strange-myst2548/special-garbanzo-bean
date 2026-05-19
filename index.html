@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Secure AI Chat</title>
+    <!-- Loading the CryptoJS library for secure decryption -->
+    <script src="https://cloudflare.com"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f9; }
+        #chat-box { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        input[type="password"] { width: 100%; padding: 8px; box-sizing: border-box; }
+        textarea { width: 100%; height: 80px; box-sizing: border-box; }
+        button { background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-top: 10px; }
+        #output { margin-top: 20px; white-space: pre-wrap; background: #eee; padding: 10px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div id="chat-box">
+    <h3>Secure Gemini AI Portal</h3>
+    
+    <!-- Password field required to unlock functionality -->
+    <div class="input-group">
+        <label for="passwordInput">Enter Password to Chat:</label>
+        <input type="password" id="passwordInput" placeholder="Password required...">
+    </div>
+
+    <div class="input-group">
+        <label for="userInput">Your Prompt:</label>
+        <textarea id="userInput" placeholder="Type your AI prompt here..."></textarea>
+    </div>
+
+    <button onclick="askAI()">Send Protected Request</button>
+    <div id="output">Enter password and prompt to begin.</div>
+</div>
+
+<script>
+// PASTE YOUR ENCRYPTED STRING FROM STEP 1 HERE
+const ENCRYPTED_API_KEY = "PASTE_YOUR_ENCRYPTED_STRING_HERE";
+
+async function askAI() {
+    const password = document.getElementById('passwordInput').value;
+    const promptText = document.getElementById('userInput').value;
+    const outputDiv = document.getElementById('output');
+
+    if (!password) {
+        outputDiv.innerText = "Please enter the password first.";
+        return;
+    }
+
+    outputDiv.innerText = "Decrypting key and sending request...";
+
+    let decryptedKey = "";
+    try {
+        // Attempting to decrypt the key using the user-provided password
+        const bytes = CryptoJS.AES.decrypt(ENCRYPTED_API_KEY, password);
+        decryptedKey = bytes.toString(CryptoJS.enc.Utf8);
+        
+        // If decryption fails or password is wrong, the decrypted string will be empty
+        if (!decryptedKey) {
+            throw new Error("Invalid Decryption");
+        }
+    } catch (e) {
+        outputDiv.innerText = "Incorrect password! Access denied.";
+        return;
+    }
+
+    // Use the successfully decrypted key to fetch from Gemini
+    const url = `https://googleapis.com{decryptedKey}`;
+
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: promptText }] }]
+            })
+        });
+
+        const data = await response.json();
+        
+        if (data.error) {
+            outputDiv.innerText = `API Error: ${data.error.message}`;
+            return;
+        }
+
+        const aiText = data.candidates[0].content.parts[0].text;
+        outputDiv.innerText = aiText;
+        
+    } catch (error) {
+        outputDiv.innerText = "Network error or invalid API key configuration.";
+        console.error(error);
+    }
+}
+</script>
+
+</body>
+</html>
